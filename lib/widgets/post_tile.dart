@@ -1,0 +1,294 @@
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:get/get.dart';
+import 'package:exactinsta/models/post_model.dart';
+import 'package:exactinsta/providers/feed_controller.dart';
+import 'carousel_post_image.dart';
+
+class PostTile extends StatefulWidget {
+  final PostModel post;
+  final int index;
+  final VoidCallback onCommentTap;
+  final VoidCallback onShareTap;
+
+  const PostTile({
+    super.key,
+    required this.post,
+    required this.index,
+    required this.onCommentTap,
+    required this.onShareTap,
+  });
+
+  @override
+  State<PostTile> createState() => _PostTileState();
+}
+
+class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin {
+  late AnimationController _likeAnimationController;
+  late Animation<double> _likeScale;
+  bool _showLikeAnimation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _likeAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+    _likeScale = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _likeAnimationController, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _likeAnimationController.dispose();
+    super.dispose();
+  }
+
+  void _playLikeAnimation() {
+    _showLikeAnimation = true;
+    _likeAnimationController.forward().then((_) {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (mounted) {
+          setState(() => _showLikeAnimation = false);
+        }
+        _likeAnimationController.reset();
+      });
+    });
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inSeconds < 60) return 'now';
+    if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
+    if (difference.inHours < 24) return '${difference.inHours}h ago';
+    if (difference.inDays < 7) return '${difference.inDays}d ago';
+    if (difference.inDays < 30) return '${(difference.inDays / 7).floor()}w ago';
+
+    return '${(difference.inDays / 30).floor()}mo ago';
+  }
+
+  void _showActionSnackbar(String action) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(action),
+        duration: const Duration(seconds: 2),
+        backgroundColor: Colors.grey[900],
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feedController = Get.find<FeedController>();
+
+    return Container(
+      color: Colors.black,
+      child: Column(
+        children: [
+          // Post Header
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundImage: CachedNetworkImageProvider(
+                    widget.post.author.profileImageUrl,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            widget.post.author.username,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          if (widget.post.author.isVerified) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              color: Colors.blue,
+                              size: 14,
+                            ),
+                          ],
+                        ],
+                      ),
+                      Text(
+                        _getTimeAgo(widget.post.createdAt),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  onPressed: () {
+                    _showActionSnackbar('More options clicked');
+                  },
+                ),
+              ],
+            ),
+          ),
+          // Post Image(s) with Carousel
+          Stack(
+            children: [
+              CarouselPostImage(
+                imageUrls: widget.post.imageUrls,
+              ),
+              // Like animation overlay
+              if (_showLikeAnimation)
+                Center(
+                  child: ScaleTransition(
+                    scale: _likeScale,
+                    child: Icon(
+                      Icons.favorite,
+                      color: Colors.white,
+                      size: 100,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          // Post Actions
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(
+              children: [
+                Obx(() {
+                  final post = feedController.posts[widget.index];
+                  return IconButton(
+                    icon: Icon(
+                      post.isLiked ? Icons.favorite : Icons.favorite_border,
+                      color: post.isLiked ? Colors.red : Colors.white,
+                      size: 24,
+                    ),
+                    onPressed: () {
+                      _playLikeAnimation();
+                      feedController.toggleLike(widget.index);
+                    },
+                  );
+                }),
+                IconButton(
+                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                  onPressed: () {
+                    _showActionSnackbar('Comments tapped');
+                    widget.onCommentTap();
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send_outlined, color: Colors.white, size: 24),
+                  onPressed: () {
+                    _showActionSnackbar('Shared successfully');
+                    widget.onShareTap();
+                  },
+                ),
+                const Spacer(),
+                Obx(() {
+                  final post = feedController.posts[widget.index];
+                  return IconButton(
+                    icon: Icon(
+                      post.isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    onPressed: () {
+                      feedController.toggleSave(widget.index);
+                      _showActionSnackbar(post.isSaved ? 'Removed from saved' : 'Saved to collection');
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+          // Likes count
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Obx(() {
+              final post = feedController.posts[widget.index];
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${post.likesCount} likes',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+              );
+            }),
+          ),
+          // Caption
+          if (widget.post.caption != null && widget.post.caption!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.post.author.username,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.post.caption!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          // Comments preview
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                onTap: widget.onCommentTap,
+                child: Text(
+                  'View all ${widget.post.commentsCount} comments',
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Divider(color: Colors.grey, height: 0.5, indent: 0, endIndent: 0),
+        ],
+      ),
+    );
+  }
+}
