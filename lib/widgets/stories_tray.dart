@@ -47,15 +47,21 @@ class StoriesTray extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(50),
                       ),
-                      padding: const EdgeInsets.all(2),
-                      child: CircleAvatar(
-                        radius: 35,
-                        backgroundColor: Colors.black,
-                        backgroundImage: CachedNetworkImageProvider(
-                          'https://i.pravatar.cc/150?img=0',
-
+                      padding: const EdgeInsets.all(3),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.black,
+                          shape: BoxShape.circle,
                         ),
-                        onBackgroundImageError: (e, st) {},
+                        child: CircleAvatar(
+                          radius: 35,
+                          backgroundColor: Colors.black,
+                          backgroundImage: CachedNetworkImageProvider(
+                            'https://i.pravatar.cc/150?img=0',
+                          ),
+                          onBackgroundImageError: (e, st) {},
+                        ),
                       ),
                     ),
                     Container(
@@ -112,14 +118,21 @@ class StoryTile extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(50),
               ),
-              padding: const EdgeInsets.all(2),
-              child: CircleAvatar(
-                radius: 35,
-                backgroundColor: Colors.black,
-                backgroundImage: CachedNetworkImageProvider(
-                  story.user.profileImageUrl,
+              padding: const EdgeInsets.all(3),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: Colors.black,
+                  shape: BoxShape.circle,
                 ),
-                onBackgroundImageError: (e, st) {}
+                child: CircleAvatar(
+                  radius: 35,
+                  backgroundColor: Colors.black,
+                  backgroundImage: CachedNetworkImageProvider(
+                    story.user.profileImageUrl,
+                  ),
+                  onBackgroundImageError: (e, st) {}
+                ),
               ),
             ),
             const SizedBox(height: 8),

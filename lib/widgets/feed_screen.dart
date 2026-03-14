@@ -48,17 +48,6 @@ class _FeedScreenState extends State<FeedScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: InstaAppBar(
-        onMessagesPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Messages'),
-              duration: const Duration(seconds: 2),
-              backgroundColor: Colors.grey[900],
-              behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.all(16),
-            ),
-          );
-        },
         onNotificationsPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

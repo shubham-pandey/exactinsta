@@ -157,16 +157,10 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                 Center(
                   child: ScaleTransition(
                     scale: _likeScale,
-                    child: Icon(
-                      Icons.favorite,
-                      color: Colors.white,
-                      size: 100,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          blurRadius: 10,
-                        ),
-                      ],
+                    child: Image.asset(
+                      'assets/icons/redheart.png',
+                      width: 100,
+                      height: 100,
                     ),
                   ),
                 ),
@@ -180,10 +174,11 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                 Obx(() {
                   final post = feedController.posts[widget.index];
                   return IconButton(
-                    icon: Icon(
-                      post.isLiked ? Icons.favorite : Icons.favorite_border,
-                      color: post.isLiked ? Colors.red : Colors.white,
-                      size: 24,
+                    icon: Image.asset(
+                      post.isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
+                      color: post.isLiked ? null : Colors.white,
+                      width: 24,
+                      height: 24,
                     ),
                     onPressed: () {
                       _playLikeAnimation();
@@ -192,14 +187,14 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                   );
                 }),
                 IconButton(
-                  icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 24),
+                  icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 24, height: 24),
                   onPressed: () {
                     _showActionSnackbar('Comments tapped');
                     widget.onCommentTap();
                   },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.send_outlined, color: Colors.white, size: 24),
+                  icon: Image.asset('assets/icons/repost.png', color: Colors.white, width: 24, height: 24),
                   onPressed: () {
                     _showActionSnackbar('Shared successfully');
                     widget.onShareTap();
@@ -209,10 +204,11 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                 Obx(() {
                   final post = feedController.posts[widget.index];
                   return IconButton(
-                    icon: Icon(
-                      post.isSaved ? Icons.bookmark : Icons.bookmark_border,
+                    icon: Image.asset(
+                      post.isSaved ? 'assets/icons/long-save.png' : 'assets/icons/save.png',
                       color: Colors.white,
-                      size: 24,
+                      width: 24,
+                      height: 24,
                     ),
                     onPressed: () {
                       feedController.toggleSave(widget.index);

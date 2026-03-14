@@ -98,30 +98,38 @@ class _MyHomePageState extends State<MyHomePage> {
           showUnselectedLabels: false,
           items: [
             BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 0 ? Icons.home_filled : Icons.home_outlined,
-                size: 28,
+              icon: Image.asset(
+                'assets/icons/home.png',
+                color: _selectedIndex == 0 ? Colors.white : Colors.grey,
+                width: 28,
+                height: 28,
               ),
               label: 'Home',
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 1 ? Icons.play_circle : Icons.play_circle_outline,
-                size: 28,
+              icon: Image.asset(
+                'assets/icons/reels.png',
+                color: _selectedIndex == 1 ? Colors.white : Colors.grey,
+                width: 28,
+                height: 28,
               ),
               label: 'Reels',
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 2 ? Icons.send : Icons.send_outlined,
-                size: 26,
+              icon: Image.asset(
+                'assets/icons/message.png',
+                color: _selectedIndex == 2 ? Colors.white : Colors.grey,
+                width: 26,
+                height: 26,
               ),
               label: 'Messages',
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 3 ? Icons.search : Icons.search_outlined,
-                size: 26,
+              icon: Image.asset(
+                'assets/icons/search.png',
+                color: _selectedIndex == 3 ? Colors.white : Colors.grey,
+                width: 26,
+                height: 26,
               ),
               label: 'Search',
             ),
