@@ -38,7 +38,7 @@ class InstaAppBar extends StatelessWidget implements PreferredSizeWidget {
         IconButton(
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
-          icon: Image.asset('assets/icons/like.png', color: Colors.white, width: 28, height: 28),
+          icon: Image.asset('assets/icons/like.png', color: Colors.white, width: 22, height: 22),
           onPressed: onNotificationsPressed,
         ),
         const SizedBox(width: 16),

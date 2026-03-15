@@ -28,9 +28,17 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
   late Animation<double> _likeScale;
   bool _showLikeAnimation = false;
 
+  late bool _isLiked;
+  late bool _isSaved;
+  late int _likesCount;
+
   @override
   void initState() {
     super.initState();
+    _isLiked = widget.post.isLiked;
+    _isSaved = widget.post.isSaved;
+    _likesCount = widget.post.likesCount;
+
     _likeAnimationController = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
@@ -46,8 +54,20 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(PostTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.post != widget.post) {
+      _isLiked = widget.post.isLiked;
+      _isSaved = widget.post.isSaved;
+      _likesCount = widget.post.likesCount;
+    }
+  }
+
   void _playLikeAnimation() {
-    _showLikeAnimation = true;
+    if (mounted) {
+      setState(() => _showLikeAnimation = true);
+    }
     _likeAnimationController.forward().then((_) {
       Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) {
@@ -171,23 +191,24 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
               children: [
-                Obx(() {
-                  final post = feedController.posts[widget.index];
-                  return IconButton(
-                    icon: Image.asset(
-                      post.isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
-                      color: post.isLiked ? null : Colors.white,
-                      width: 24,
-                      height: 24,
-                    ),
-                    onPressed: () {
-                      _playLikeAnimation();
-                      feedController.toggleLike(widget.index);
-                    },
-                  );
-                }),
                 IconButton(
-                  icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 24, height: 24),
+                  icon: Image.asset(
+                    _isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
+                    color: _isLiked ? null : Colors.white,
+                    width: 24,
+                    height: 24,
+                  ),
+                  onPressed: () {
+                    if (!_isLiked) _playLikeAnimation();
+                    setState(() {
+                      _isLiked = !_isLiked;
+                      _likesCount += _isLiked ? 1 : -1;
+                    });
+                    feedController.toggleLike(widget.index);
+                  },
+                ),
+                IconButton(
+                  icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 30, height: 30),
                   onPressed: () {
                     _showActionSnackbar('Comments tapped');
                     widget.onCommentTap();
@@ -201,41 +222,38 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                   },
                 ),
                 const Spacer(),
-                Obx(() {
-                  final post = feedController.posts[widget.index];
-                  return IconButton(
-                    icon: Image.asset(
-                      post.isSaved ? 'assets/icons/long-save.png' : 'assets/icons/save.png',
-                      color: Colors.white,
-                      width: 24,
-                      height: 24,
-                    ),
-                    onPressed: () {
-                      feedController.toggleSave(widget.index);
-                      _showActionSnackbar(post.isSaved ? 'Removed from saved' : 'Saved to collection');
-                    },
-                  );
-                }),
+                IconButton(
+                  icon: Image.asset(
+                    _isSaved ? 'assets/icons/long-save.png' : 'assets/icons/save.png',
+                    color: Colors.white,
+                    width: 24,
+                    height: 24,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _isSaved = !_isSaved;
+                    });
+                    feedController.toggleSave(widget.index);
+                    _showActionSnackbar(_isSaved ? 'Saved to collection' : 'Removed from saved');
+                  },
+                ),
               ],
             ),
           ),
           // Likes count
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Obx(() {
-              final post = feedController.posts[widget.index];
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '${post.likesCount} likes',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '$_likesCount likes',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
                 ),
-              );
-            }),
+              ),
+            ),
           ),
           // Caption
           if (widget.post.caption != null && widget.post.caption!.isNotEmpty)
