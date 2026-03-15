@@ -21,18 +21,23 @@ class PostTile extends StatefulWidget {
   });
 
   @override
+  // 1. Added TickerProviderStateMixin to support our bounce animation
   State<PostTile> createState() => _PostTileState();
 }
 
-class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin {
-  late AnimationController _likeAnimationController;
-  late Animation<double> _likeScale;
-  bool _showLikeAnimation = false;
+class _PostTileState extends State<PostTile> with TickerProviderStateMixin {
   bool _isCaptionExpanded = false;
 
   late bool _isLiked;
   late bool _isSaved;
   late int _likesCount;
+
+  Offset _lastTapPosition = Offset.zero;
+  final GlobalKey _likeButtonKey = GlobalKey();
+
+  // 2. Add controllers for the small button bounce
+  late AnimationController _smallLikeController;
+  late Animation<double> _smallLikeScale;
 
   @override
   void initState() {
@@ -41,18 +46,26 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
     _isSaved = widget.post.isSaved;
     _likesCount = widget.post.likesCount;
 
-    _likeAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 500),
+    // Initialize the bounce animation (pops to 1.4x size, then back to 1.0)
+    _smallLikeController = AnimationController(
       vsync: this,
+      duration: const Duration(milliseconds: 250),
     );
-    _likeScale = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _likeAnimationController, curve: Curves.easeOut),
-    );
+    _smallLikeScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.4).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.4, end: 1.0).chain(CurveTween(curve: Curves.easeInCubic)),
+        weight: 50,
+      ),
+    ]).animate(_smallLikeController);
   }
 
   @override
   void dispose() {
-    _likeAnimationController.dispose();
+    _smallLikeController.dispose();
     super.dispose();
   }
 
@@ -64,20 +77,6 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
       _isSaved = widget.post.isSaved;
       _likesCount = widget.post.likesCount;
     }
-  }
-
-  void _playLikeAnimation() {
-    if (mounted) {
-      setState(() => _showLikeAnimation = true);
-    }
-    _likeAnimationController.forward().then((_) {
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) {
-          setState(() => _showLikeAnimation = false);
-        }
-        _likeAnimationController.reset();
-      });
-    });
   }
 
   void _triggerVibration({int duration = 50, int amplitude = 128}) async {
@@ -95,17 +94,41 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
   void _handleDoubleTapLike() {
     final feedController = Get.find<FeedController>();
     if (!_isLiked) {
-      _triggerVibration(duration: 80, amplitude: 200); // Stronger vibration for double tap
-      _playLikeAnimation();
+      _triggerVibration(duration: 80, amplitude: 200);
       setState(() {
         _isLiked = true;
         _likesCount++;
       });
       feedController.toggleLike(widget.index);
     } else {
-      _triggerVibration(duration: 50, amplitude: 128); // Short vibration
-      _playLikeAnimation(); // still show the heart on double tap even if already liked
+      _triggerVibration(duration: 50, amplitude: 128);
     }
+    
+    _showFlyingHeartOverlay();
+  }
+
+  void _showFlyingHeartOverlay() {
+    final RenderBox? likeButtonBox = _likeButtonKey.currentContext?.findRenderObject() as RenderBox?;
+    if (likeButtonBox == null) return;
+
+    final targetPosition = likeButtonBox.localToGlobal(
+      Offset(likeButtonBox.size.width / 2, likeButtonBox.size.height / 2),
+    );
+
+    late OverlayEntry overlayEntry;
+    overlayEntry = OverlayEntry(
+      builder: (context) => _FlyingHeart(
+        startPosition: _lastTapPosition,
+        targetPosition: targetPosition,
+        onComplete: () {
+          overlayEntry.remove();
+          // 3. Trigger the bounce right as the flying heart lands!
+          _smallLikeController.forward(from: 0.0);
+        },
+      ),
+    );
+
+    Overlay.of(context).insert(overlayEntry);
   }
 
   String _getTimeAgo(DateTime dateTime) {
@@ -179,57 +202,35 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                           ),
                           if (widget.post.author.isVerified) ...[
                             const SizedBox(width: 4),
-                            const Icon(
-                              Icons.verified,
-                              color: Colors.blue,
-                              size: 14,
-                            ),
+                            const Icon(Icons.verified, color: Colors.blue, size: 14),
                           ],
                         ],
                       ),
                       Text(
                         _getTimeAgo(widget.post.createdAt),
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(color: Colors.grey, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.more_vert, color: Colors.white),
-                  onPressed: () {
-                    _showActionSnackbar('More options clicked');
-                  },
+                  onPressed: () => _showActionSnackbar('More options clicked'),
                 ),
               ],
             ),
           ),
-          // Post Image(s) with Carousel
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              CarouselPostImage(
-                imageUrls: widget.post.imageUrls,
-                onDoubleTap: _handleDoubleTapLike,
-              ),
-              // Like animation overlay
-              if (_showLikeAnimation)
-                Positioned.fill(
-                  child: Center(
-                    child: ScaleTransition(
-                      scale: _likeScale,
-                      child: Image.asset(
-                        'assets/icons/redheart.png',
-                        width: 100,
-                        height: 100,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          
+          Listener(
+            onPointerDown: (event) {
+              _lastTapPosition = event.position;
+            },
+            child: CarouselPostImage(
+              imageUrls: widget.post.imageUrls,
+              onDoubleTap: _handleDoubleTapLike,
+            ),
           ),
+
           // Post Actions
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -237,22 +238,30 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
               children: [
                 Row(
                   children: [
-                    IconButton(
-                      icon: Image.asset(
-                        _isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
-                        color: _isLiked ? null : Colors.white,
-                        width: 24,
-                        height: 24,
+                    // 4. Wrapped the IconButton in a ScaleTransition
+                    ScaleTransition(
+                      scale: _smallLikeScale,
+                      child: IconButton(
+                        key: _likeButtonKey,
+                        icon: Image.asset(
+                          _isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
+                          color: _isLiked ? null : Colors.white,
+                          width: 24,
+                          height: 24,
+                        ),
+                        onPressed: () {
+                          _triggerVibration(duration: 40, amplitude: 100);
+                          setState(() {
+                            _isLiked = !_isLiked;
+                            _likesCount += _isLiked ? 1 : -1;
+                          });
+                          
+                          // Play the bounce when manually tapped too!
+                          _smallLikeController.forward(from: 0.0);
+                          
+                          feedController.toggleLike(widget.index);
+                        },
                       ),
-                      onPressed: () {
-                        _triggerVibration(duration: 40, amplitude: 100);
-                        if (!_isLiked) _playLikeAnimation();
-                        setState(() {
-                          _isLiked = !_isLiked;
-                          _likesCount += _isLiked ? 1 : -1;
-                        });
-                        feedController.toggleLike(widget.index);
-                      },
                     ),
                     if (_likesCount > 0)
                       Text(
@@ -268,7 +277,6 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                       icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 30, height: 30),
                       onPressed: () {
                         _triggerVibration(duration: 30, amplitude: 60);
-                        _showActionSnackbar('Comments tapped');
                         widget.onCommentTap();
                       },
                     ),
@@ -286,7 +294,6 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                       icon: Image.asset('assets/icons/repost.png', color: Colors.white, width: 24, height: 24),
                       onPressed: () {
                         _triggerVibration(duration: 30, amplitude: 60);
-                        _showActionSnackbar('Shared successfully');
                         widget.onShareTap();
                       },
                     ),
@@ -307,25 +314,20 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                   ),
                   onPressed: () {
                     _triggerVibration(duration: 40, amplitude: 80);
-                    setState(() {
-                      _isSaved = !_isSaved;
-                    });
+                    setState(() => _isSaved = !_isSaved);
                     feedController.toggleSave(widget.index);
-                    _showActionSnackbar(_isSaved ? 'Saved to collection' : 'Removed from saved');
                   },
                 ),
               ],
             ),
           ),
-          // Caption
+          
           if (widget.post.caption != null && widget.post.caption!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: GestureDetector(
                 onTap: () {
-                  setState(() {
-                    _isCaptionExpanded = !_isCaptionExpanded;
-                  });
+                  setState(() => _isCaptionExpanded = !_isCaptionExpanded);
                 },
                 child: SizedBox(
                   width: double.infinity,
@@ -339,16 +341,14 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                           text: '${widget.post.author.username} ',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        TextSpan(
-                          text: widget.post.caption!,
-                        ),
+                        TextSpan(text: widget.post.caption!),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-          // Comments preview
+            
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Align(
@@ -357,10 +357,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                 onTap: widget.onCommentTap,
                 child: Text(
                   'View all ${widget.post.commentsCount} comments',
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: Colors.grey, fontSize: 13),
                 ),
               ),
             ),
@@ -368,6 +365,92 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
           const Divider(color: Colors.grey, height: 0.5, indent: 0, endIndent: 0),
         ],
       ),
+    );
+  }
+}
+
+class _FlyingHeart extends StatefulWidget {
+  final Offset startPosition;
+  final Offset targetPosition;
+  final VoidCallback onComplete;
+
+  const _FlyingHeart({
+    required this.startPosition,
+    required this.targetPosition,
+    required this.onComplete,
+  });
+
+  @override
+  State<_FlyingHeart> createState() => _FlyingHeartState();
+}
+
+class _FlyingHeartState extends State<_FlyingHeart> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleUp;
+  late Animation<double> _scaleDown;
+  late Animation<double> _translateX;
+  late Animation<double> _translateY;
+  late Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000), 
+    );
+
+    _scaleUp = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.2, curve: Curves.easeOutBack)),
+    );
+
+    _scaleDown = Tween<double>(begin: 1.0, end: 0.2).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.6, 1.0, curve: Curves.easeIn)),
+    );
+
+    _translateX = Tween<double>(begin: widget.startPosition.dx, end: widget.targetPosition.dx).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.6, 1.0, curve: Curves.easeInOut)),
+    );
+    _translateY = Tween<double>(begin: widget.startPosition.dy, end: widget.targetPosition.dy).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.6, 1.0, curve: Curves.easeInOut)),
+    );
+
+    _opacity = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.8, 1.0, curve: Curves.easeOut)),
+    );
+
+    _controller.forward().whenComplete(widget.onComplete);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final currentScale = _scaleUp.value * _scaleDown.value;
+
+        return Positioned(
+          left: _translateX.value - 50,
+          top: _translateY.value - 50,
+          child: Opacity(
+            opacity: _opacity.value,
+            child: Transform.scale(
+              scale: currentScale,
+              child: Image.asset(
+                'assets/icons/redheart.png',
+                width: 100,
+                height: 100,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

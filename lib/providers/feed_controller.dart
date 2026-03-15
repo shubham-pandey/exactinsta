@@ -10,7 +10,7 @@ class FeedController extends GetxController {
   final isLoadingMore = false.obs;
   final hasError = false.obs;
   final errorMessage = ''.obs;
-
+  final RxBool isZooming = false.obs;
   int currentPage = 0;
   bool hasMorePosts = true;
 
