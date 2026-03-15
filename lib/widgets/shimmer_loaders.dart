@@ -9,6 +9,7 @@ class PostShimmer extends StatelessWidget {
     return Shimmer.fromColors(
       baseColor: Colors.grey[900]!,
       highlightColor: Colors.grey[800]!,
+      direction: ShimmerDirection.ltr,
       child: Column(
         children: [
           // Header
@@ -114,6 +115,7 @@ class StoryShimmer extends StatelessWidget {
     return Shimmer.fromColors(
       baseColor: Colors.grey[900]!,
       highlightColor: Colors.grey[800]!,
+      direction: ShimmerDirection.ltr,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Column(

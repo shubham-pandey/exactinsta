@@ -64,14 +64,9 @@ class _FeedScreenState extends State<FeedScreen> {
         if (feedController.isLoading.value) {
           return ListView(
             children: [
-              SizedBox(
-                height: 120,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  itemCount: 6,
-                  itemBuilder: (context, index) => const StoryShimmer(),
-                ),
+              StoriesTray(
+                stories: feedController.stories,
+                isLoading: feedController.isLoading.value,
               ),
               ...List.generate(3, (index) => const PostShimmer()),
             ],

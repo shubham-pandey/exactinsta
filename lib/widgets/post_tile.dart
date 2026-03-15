@@ -91,6 +91,16 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
     return '${(difference.inDays / 30).floor()}mo ago';
   }
 
+  String _formatCount(int count) {
+    if (count >= 1000000) {
+      return '${(count / 1000000).toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '')}M';
+    } else if (count >= 1000) {
+      return '${(count / 1000).toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '')}K';
+    } else {
+      return count.toString();
+    }
+  }
+
   void _showActionSnackbar(String action) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -168,19 +178,22 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
           ),
           // Post Image(s) with Carousel
           Stack(
+            alignment: Alignment.center,
             children: [
               CarouselPostImage(
                 imageUrls: widget.post.imageUrls,
               ),
               // Like animation overlay
               if (_showLikeAnimation)
-                Center(
-                  child: ScaleTransition(
-                    scale: _likeScale,
-                    child: Image.asset(
-                      'assets/icons/redheart.png',
-                      width: 100,
-                      height: 100,
+                Positioned.fill(
+                  child: Center(
+                    child: ScaleTransition(
+                      scale: _likeScale,
+                      child: Image.asset(
+                        'assets/icons/redheart.png',
+                        width: 100,
+                        height: 100,
+                      ),
                     ),
                   ),
                 ),
@@ -188,38 +201,67 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
           ),
           // Post Actions
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             child: Row(
               children: [
-                IconButton(
-                  icon: Image.asset(
-                    _isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
-                    color: _isLiked ? null : Colors.white,
-                    width: 24,
-                    height: 24,
-                  ),
-                  onPressed: () {
-                    if (!_isLiked) _playLikeAnimation();
-                    setState(() {
-                      _isLiked = !_isLiked;
-                      _likesCount += _isLiked ? 1 : -1;
-                    });
-                    feedController.toggleLike(widget.index);
-                  },
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Image.asset(
+                        _isLiked ? 'assets/icons/redheart.png' : 'assets/icons/like.png',
+                        color: _isLiked ? null : Colors.white,
+                        width: 24,
+                        height: 24,
+                      ),
+                      onPressed: () {
+                        if (!_isLiked) _playLikeAnimation();
+                        setState(() {
+                          _isLiked = !_isLiked;
+                          _likesCount += _isLiked ? 1 : -1;
+                        });
+                        feedController.toggleLike(widget.index);
+                      },
+                    ),
+                    if (_likesCount > 0)
+                      Text(
+                        _formatCount(_likesCount),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                  ],
                 ),
-                IconButton(
-                  icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 30, height: 30),
-                  onPressed: () {
-                    _showActionSnackbar('Comments tapped');
-                    widget.onCommentTap();
-                  },
+                const SizedBox(width: 4),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 30, height: 30),
+                      onPressed: () {
+                        _showActionSnackbar('Comments tapped');
+                        widget.onCommentTap();
+                      },
+                    ),
+                    if (widget.post.commentsCount > 0)
+                      Text(
+                        _formatCount(widget.post.commentsCount),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                  ],
                 ),
-                IconButton(
-                  icon: Image.asset('assets/icons/repost.png', color: Colors.white, width: 24, height: 24),
-                  onPressed: () {
-                    _showActionSnackbar('Shared successfully');
-                    widget.onShareTap();
-                  },
+                const SizedBox(width: 4),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Image.asset('assets/icons/repost.png', color: Colors.white, width: 24, height: 24),
+                      onPressed: () {
+                        _showActionSnackbar('Shared successfully');
+                        widget.onShareTap();
+                      },
+                    ),
+                    if (widget.post.sharesCount > 0)
+                      Text(
+                        _formatCount(widget.post.sharesCount),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                  ],
                 ),
                 const Spacer(),
                 IconButton(
@@ -238,21 +280,6 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                   },
                 ),
               ],
-            ),
-          ),
-          // Likes count
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '$_likesCount likes',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
             ),
           ),
           // Caption

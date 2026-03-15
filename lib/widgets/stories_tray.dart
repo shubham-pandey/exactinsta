@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:exactinsta/models/story_model.dart';
-import 'shimmer_loaders.dart';
 
 class StoriesTray extends StatelessWidget {
   final List<StoryModel> stories;
@@ -15,18 +14,6 @@ class StoriesTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return SizedBox(
-        height: 120,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          itemCount: 6,
-          itemBuilder: (context, index) => const StoryShimmer(),
-        ),
-      );
-    }
-
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
