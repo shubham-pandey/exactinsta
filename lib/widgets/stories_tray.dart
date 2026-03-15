@@ -25,41 +25,22 @@ class StoriesTray extends StatelessWidget {
                 Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFf09433), Color(0xFFe6683c), Color(0xFFdc2743), Color(0xFFcc2366), Color(0xFFbc1888)],
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                        ),
-                        borderRadius: BorderRadius.circular(50),
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.black,
-                          shape: BoxShape.circle,
-                        ),
-                        child: CircleAvatar(
-                          radius: 35,
-                          backgroundColor: Colors.black,
-                          backgroundImage: CachedNetworkImageProvider(
-                            'https://i.pravatar.cc/150?img=0',
-                          ),
-                          onBackgroundImageError: (e, st) {},
-                        ),
+                    const CircleAvatar(
+                      radius: 42,
+                      backgroundColor: Colors.black,
+                      backgroundImage: CachedNetworkImageProvider(
+                        'https://i.pravatar.cc/150?img=0',
                       ),
                     ),
                     Container(
-                      width: 24,
-                      height: 24,
+                      width: 28,
+                      height: 28,
                       decoration: BoxDecoration(
                         color: Colors.blue[600],
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.black, width: 2),
+                        border: Border.all(color: Colors.black, width: 3),
                       ),
-                      child: const Icon(Icons.add, color: Colors.white, size: 16),
+                      child: const Icon(Icons.add, color: Colors.white, size: 19),
                     ),
                   ],
                 ),

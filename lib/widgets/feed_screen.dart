@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:exactinsta/providers/feed_controller.dart';
@@ -117,70 +118,100 @@ class _FeedScreenState extends State<FeedScreen> {
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: () => feedController.refreshFeed(),
-          color: Colors.white,
-          backgroundColor: Colors.grey[900],
-          child: ListView.builder(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: feedController.posts.length +
-                (feedController.isLoadingMore.value ? 1 : 0) +
-                1, // +1 for stories
-            itemBuilder: (context, index) {
-              // Stories tray at top
-              if (index == 0) {
-                return StoriesTray(
-                  stories: feedController.stories,
-                  isLoading: feedController.isLoading.value,
-                );
-              }
+        return CustomScrollView(
+          controller: _scrollController,
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          slivers: [
+            CupertinoSliverRefreshControl(
+              onRefresh: () => feedController.refreshFeed(),
+              builder: (
+                BuildContext context,
+                RefreshIndicatorMode refreshState,
+                double pulledExtent,
+                double refreshTriggerPullDistance,
+                double refreshIndicatorExtent,
+              ) {
+                final double percentageComplete = 
+                    (pulledExtent / refreshTriggerPullDistance).clamp(0.0, 1.0);
 
-              // Pagination loader
-              final postIndex = index - 1;
-              if (postIndex == feedController.posts.length) {
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Colors.white.withValues(alpha: 0.6),
+                return Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.only(top: 10),
+                  child: refreshState == RefreshIndicatorMode.drag ||
+                         refreshState == RefreshIndicatorMode.armed
+                      ? CupertinoActivityIndicator.partiallyRevealed(
+                          radius: 14,
+                          progress: percentageComplete,
+                          color: Colors.white,
+                        )
+                      : const CupertinoActivityIndicator(
+                          radius: 14,
+                          color: Colors.white,
+                        ),
+                );
+              },
+            ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  // Stories tray at top
+                  if (index == 0) {
+                    return StoriesTray(
+                      stories: feedController.stories,
+                      isLoading: feedController.isLoading.value,
+                    );
+                  }
+
+                  // Pagination loader
+                  final postIndex = index - 1;
+                  if (postIndex == feedController.posts.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white.withValues(alpha: 0.6),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              }
+                    );
+                  }
 
-              final post = feedController.posts[postIndex];
-              return PostTile(
-                post: post,
-                index: postIndex,
-                onCommentTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Opening comments...'),
-                      duration: const Duration(seconds: 2),
-                      backgroundColor: Colors.grey[900],
-                      behavior: SnackBarBehavior.floating,
-                      margin: const EdgeInsets.all(16),
-                    ),
+                  final post = feedController.posts[postIndex];
+                  return PostTile(
+                    post: post,
+                    index: postIndex,
+                    onCommentTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('Opening comments...'),
+                          duration: const Duration(seconds: 2),
+                          backgroundColor: Colors.grey[900],
+                          behavior: SnackBarBehavior.floating,
+                          margin: const EdgeInsets.all(16),
+                        ),
+                      );
+                    },
+                    onShareTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('Post shared!'),
+                          duration: const Duration(seconds: 2),
+                          backgroundColor: Colors.grey[900],
+                          behavior: SnackBarBehavior.floating,
+                          margin: const EdgeInsets.all(16),
+                        ),
+                      );
+                    },
                   );
                 },
-                onShareTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Post shared!'),
-                      duration: const Duration(seconds: 2),
-                      backgroundColor: Colors.grey[900],
-                      behavior: SnackBarBehavior.floating,
-                      margin: const EdgeInsets.all(16),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+                childCount: feedController.posts.length +
+                    (feedController.isLoadingMore.value ? 1 : 0) +
+                    1, // +1 for stories
+              ),
+            ),
+          ],
         );
       }),
     );

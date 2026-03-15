@@ -49,14 +49,14 @@ class PostRepository {
 
   static List<String> _getImageUrlsForPost(int postIndex) {
     final baseImages = [
-      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1516321318423-f06f70674e90?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1517841905240-4a0f64b182a2?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1528892154702-898657fb75d5?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1503235930437-8c6829f432c0?w=500&h=500&fit=crop',
-      'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=500&h=500&fit=crop',
+      'https://images.pexels.com/photos/169191/pexels-photo-169191.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/1323550/pexels-photo-1323550.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/709552/pexels-photo-709552.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/112460/pexels-photo-112460.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/1382731/pexels-photo-1382731.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/1402787/pexels-photo-1402787.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/34950/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
+      'https://images.pexels.com/photos/814499/pexels-photo-814499.jpeg?auto=compress&cs=tinysrgb&w=500&h=500&dpr=1',
     ];
 
     // Some posts are carousels (multiple images)

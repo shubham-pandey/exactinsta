@@ -4,11 +4,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 class CarouselPostImage extends StatefulWidget {
   final List<String> imageUrls;
   final ValueChanged<int>? onPageChanged;
+  final VoidCallback? onDoubleTap;
 
   const CarouselPostImage({
     super.key,
     required this.imageUrls,
     this.onPageChanged,
+    this.onDoubleTap,
   });
 
   @override
@@ -18,15 +20,11 @@ class CarouselPostImage extends StatefulWidget {
 class _CarouselPostImageState extends State<CarouselPostImage> {
   late PageController _pageController;
   int _currentPage = 0;
-  double _scale = 1.0;
-  Offset _offset = Offset.zero;
-  late Offset _normalizedOffset;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
-    _normalizedOffset = Offset.zero;
   }
 
   @override
@@ -35,63 +33,31 @@ class _CarouselPostImageState extends State<CarouselPostImage> {
     super.dispose();
   }
 
-  void _onScaleStart(ScaleStartDetails details) {
-    _normalizedOffset = details.localFocalPoint;
-  }
-
-  void _onScaleUpdate(ScaleUpdateDetails details) {
-    setState(() {
-      _scale = details.scale;
-      _offset = details.localFocalPoint - _normalizedOffset;
-    });
-  }
-
-  void _onScaleEnd(ScaleEndDetails details) {
-    // Animate back to normal state
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        setState(() {
-          _scale = 1.0;
-          _offset = Offset.zero;
-        });
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final isSingleImage = widget.imageUrls.length == 1;
 
     return GestureDetector(
-      onScaleStart: _onScaleStart,
-      onScaleUpdate: _onScaleUpdate,
-      onScaleEnd: _onScaleEnd,
+      onDoubleTap: widget.onDoubleTap,
       child: Stack(
         alignment: Alignment.center,
         children: [
           // Image carousel
-          Transform.scale(
-            scale: _scale,
-            alignment: Alignment.center,
-            child: Transform.translate(
-              offset: _offset * (_scale - 1) / 2,
-              child: SizedBox(
-                height: 500,
-                width: double.infinity,
-                child: isSingleImage
-                    ? _buildImage(widget.imageUrls[0])
-                    : PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (page) {
-                    setState(() => _currentPage = page);
-                    widget.onPageChanged?.call(page);
-                  },
-                  itemCount: widget.imageUrls.length,
-                  itemBuilder: (context, index) =>
-                      _buildImage(widget.imageUrls[index]),
-                ),
-              ),
-            ),
+          SizedBox(
+            height: 500,
+            width: double.infinity,
+            child: isSingleImage
+                ? _buildFeedImage(widget.imageUrls[0], context)
+                : PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: (page) {
+                      setState(() => _currentPage = page);
+                      widget.onPageChanged?.call(page);
+                    },
+                    itemCount: widget.imageUrls.length,
+                    itemBuilder: (context, index) =>
+                        _buildFeedImage(widget.imageUrls[index], context),
+                  ),
           ),
 
           // Dot indicators (carousel)
@@ -120,23 +86,91 @@ class _CarouselPostImageState extends State<CarouselPostImage> {
     );
   }
 
-  Widget _buildImage(String imageUrl) {
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      fit: BoxFit.cover,
-      placeholder: (context, url) => Container(
-        color: Colors.grey[900],
-        child: const Center(
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+  Widget _buildFeedImage(String imageUrl, BuildContext context) {
+    int pointerCount = 0;
+
+    return Listener(
+      onPointerDown: (event) {
+        pointerCount++;
+
+        if (pointerCount == 2) {
+          Navigator.of(context).push(
+            PageRouteBuilder(
+              opaque: false,
+              barrierColor: Colors.black,
+              pageBuilder: (_, _, _) => ZoomViewer(imageUrl: imageUrl),
+            ),
+          );
+        }
+      },
+      onPointerUp: (event) {
+        pointerCount--;
+      },
+      child: Hero(
+        tag: imageUrl,
+        child: CachedNetworkImage(
+          imageUrl: imageUrl,
+          fit: BoxFit.cover,
+          fadeInDuration: Duration.zero,
+          fadeOutDuration: Duration.zero,
+          placeholder: (context, url) => Container(
+            color: Colors.black,
+            child: const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.grey),
+              ),
+            ),
+          ),
+          errorWidget: (context, url, error) => Container(
+            color: Colors.black,
+            child: const Center(
+              child: Icon(Icons.broken_image, color: Colors.white54),
+            ),
           ),
         ),
       ),
-      errorWidget: (context, url, error) => Container(
-        color: Colors.grey[900],
-        child: const Center(
-          child: Icon(Icons.broken_image, color: Colors.white54),
+    );
+  }
+}
+
+class ZoomViewer extends StatefulWidget {
+  final String imageUrl;
+
+  const ZoomViewer({super.key, required this.imageUrl});
+
+  @override
+  State<ZoomViewer> createState() => _ZoomViewerState();
+}
+
+class _ZoomViewerState extends State<ZoomViewer> {
+  final TransformationController _controller = TransformationController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        onTap: () => Navigator.pop(context),
+        child: Center(
+          child: InteractiveViewer(
+            transformationController: _controller,
+            minScale: 1,
+            maxScale: 4,
+            child: Hero(
+              tag: widget.imageUrl,
+              child: CachedNetworkImage(
+                imageUrl: widget.imageUrl,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
         ),
       ),
     );

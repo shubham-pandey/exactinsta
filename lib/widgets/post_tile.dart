@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:get/get.dart';
+import 'package:vibration/vibration.dart';
 import 'package:exactinsta/models/post_model.dart';
 import 'package:exactinsta/providers/feed_controller.dart';
 import 'carousel_post_image.dart';
@@ -27,6 +28,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
   late AnimationController _likeAnimationController;
   late Animation<double> _likeScale;
   bool _showLikeAnimation = false;
+  bool _isCaptionExpanded = false;
 
   late bool _isLiked;
   late bool _isSaved;
@@ -78,6 +80,34 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
     });
   }
 
+  void _triggerVibration({int duration = 50, int amplitude = 128}) async {
+    bool? hasVibrator = await Vibration.hasVibrator();
+    if (hasVibrator == true) {
+      bool? hasAmplitude = await Vibration.hasAmplitudeControl();
+      if (hasAmplitude == true) {
+        Vibration.vibrate(duration: duration, amplitude: amplitude);
+      } else {
+        Vibration.vibrate(duration: duration);
+      }
+    }
+  }
+
+  void _handleDoubleTapLike() {
+    final feedController = Get.find<FeedController>();
+    if (!_isLiked) {
+      _triggerVibration(duration: 80, amplitude: 200); // Stronger vibration for double tap
+      _playLikeAnimation();
+      setState(() {
+        _isLiked = true;
+        _likesCount++;
+      });
+      feedController.toggleLike(widget.index);
+    } else {
+      _triggerVibration(duration: 50, amplitude: 128); // Short vibration
+      _playLikeAnimation(); // still show the heart on double tap even if already liked
+    }
+  }
+
   String _getTimeAgo(DateTime dateTime) {
     final now = DateTime.now();
     final difference = now.difference(dateTime);
@@ -104,7 +134,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
   void _showActionSnackbar(String action) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(action),
+        content: Text(action, style: const TextStyle(color: Colors.white)),
         duration: const Duration(seconds: 2),
         backgroundColor: Colors.grey[900],
         behavior: SnackBarBehavior.floating,
@@ -182,6 +212,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
             children: [
               CarouselPostImage(
                 imageUrls: widget.post.imageUrls,
+                onDoubleTap: _handleDoubleTapLike,
               ),
               // Like animation overlay
               if (_showLikeAnimation)
@@ -214,6 +245,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                         height: 24,
                       ),
                       onPressed: () {
+                        _triggerVibration(duration: 40, amplitude: 100);
                         if (!_isLiked) _playLikeAnimation();
                         setState(() {
                           _isLiked = !_isLiked;
@@ -235,6 +267,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                     IconButton(
                       icon: Image.asset('assets/icons/comment.png', color: Colors.white, width: 30, height: 30),
                       onPressed: () {
+                        _triggerVibration(duration: 30, amplitude: 60);
                         _showActionSnackbar('Comments tapped');
                         widget.onCommentTap();
                       },
@@ -252,6 +285,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                     IconButton(
                       icon: Image.asset('assets/icons/repost.png', color: Colors.white, width: 24, height: 24),
                       onPressed: () {
+                        _triggerVibration(duration: 30, amplitude: 60);
                         _showActionSnackbar('Shared successfully');
                         widget.onShareTap();
                       },
@@ -272,6 +306,7 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
                     height: 24,
                   ),
                   onPressed: () {
+                    _triggerVibration(duration: 40, amplitude: 80);
                     setState(() {
                       _isSaved = !_isSaved;
                     });
@@ -286,28 +321,31 @@ class _PostTileState extends State<PostTile> with SingleTickerProviderStateMixin
           if (widget.post.caption != null && widget.post.caption!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.post.author.username,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _isCaptionExpanded = !_isCaptionExpanded;
+                  });
+                },
+                child: SizedBox(
+                  width: double.infinity,
+                  child: RichText(
+                    maxLines: _isCaptionExpanded ? null : 1,
+                    overflow: _isCaptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    text: TextSpan(
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      children: [
+                        TextSpan(
+                          text: '${widget.post.author.username} ',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        TextSpan(
+                          text: widget.post.caption!,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.post.caption!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           // Comments preview
